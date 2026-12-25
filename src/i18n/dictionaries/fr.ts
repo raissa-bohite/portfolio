@@ -57,6 +57,27 @@ const dictionary = {
       "Du front-end au back-end, je transforme les besoins en solutions concrètes.",
     ctaProjects: "Voir mes projets",
     heroBadges: ["Développeuse front-end", "Tableaux de bord", "Sécurité web"],
+    // Récit en 3D de l'accueil : un chapitre par étape du défilement
+    voyage: {
+      pause: "Mettre l'animation en pause",
+      chapters: [
+        {
+          eyebrow: "Bouaké, 2020 – 2023",
+          title: "D'abord, une langue",
+          text: "J'ai commencé par une licence d'allemand à l'Université Alassane Ouattara de Bouaké. Premier mot de l'île : « verstehen », comprendre.",
+        },
+        {
+          eyebrow: "La méthode",
+          title: "Comprendre la structure",
+          text: "Étudier une langue, c'est apprendre à comprendre une structure avant de produire quoi que ce soit.",
+        },
+        {
+          eyebrow: "DigiFemmes, 2023 – 2025",
+          title: "Puis, le code",
+          text: "Je me suis ensuite formée au développement full-stack chez DigiFemmes, par projets concrets.",
+        },
+      ],
+    },
     stack: {
       label: "Technologies utilisées",
       previous: "Faire défiler les technologies vers la gauche",

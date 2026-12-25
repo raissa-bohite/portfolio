@@ -1,0 +1,143 @@
+---
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import Download from '@lucide/astro/icons/download';
+import Pause from '@lucide/astro/icons/pause';
+import Play from '@lucide/astro/icons/play';
+import { Image } from 'astro:assets';
+import islandPoster from '@/assets/story/island-language.png';
+import Button from '@/components/atoms/Button.astro';
+import Eyebrow from '@/components/atoms/Eyebrow.astro';
+import AvailabilityBadge from '@/components/molecules/AvailabilityBadge.astro';
+import type { Locale } from '@/i18n/config';
+import { getCvPath, getRoutePath } from '@/i18n/routes';
+import { getDictionary } from '@/i18n/translate';
+
+type Props = { locale: Locale };
+
+const { locale } = Astro.props;
+const dictionary = getDictionary(locale);
+const home = dictionary.home;
+---
+
+<!--
+  Récit en 3D : la scène reste collée à l'écran pendant que les chapitres défilent par-dessus.
+  Tout le texte est du HTML ; la 3D est décorative et une image fixe la remplace si elle ne peut pas se lancer
+-->
+<section data-story aria-labelledby="hero-title" class="story relative -mt-24">
+  <div data-story-stage class="story-stage sticky top-0 h-svh overflow-hidden">
+    <Image
+      src={islandPoster}
+      alt=""
+      widths={[640, 960, 1400]}
+      sizes="(min-width: 1024px) 58vw, 100vw"
+      loading="eager"
+      class="story-poster absolute bottom-[4%] left-1/2 w-full max-w-[640px] -translate-x-1/2 lg:top-1/2 lg:right-0 lg:bottom-auto lg:left-auto lg:w-[58vw] lg:max-w-none lg:translate-x-0 lg:-translate-y-1/2"
+    />
+    <canvas data-story-canvas aria-hidden="true" class="story-canvas absolute inset-0 size-full"></canvas>
+    <button
+      type="button"
+      data-story-pause
+      aria-pressed="false"
+      aria-label={home.voyage.pause}
+      class="story-pause group absolute right-6 bottom-6 size-11 cursor-pointer items-center justify-center rounded-full border border-glass-border bg-bg text-ink shadow-glass-sm hover:text-action"
+    >
+      <Pause aria-hidden="true" size={18} class="group-aria-pressed:hidden" />
+      <Play aria-hidden="true" size={18} class="hidden group-aria-pressed:block" />
+    </button>
+  </div>
+
+  <!-- Les zones vides laissent passer le pointeur vers le bouton pause, placé sous cette couche -->
+  <div class="pointer-events-none relative -mt-[100svh]">
+    <div data-hero class="container-page flex min-h-svh flex-col pt-32 pb-12 lg:justify-center lg:pt-24">
+      <div class="pointer-events-auto flex flex-col gap-5 lg:max-w-[500px] lg:gap-6">
+        <AvailabilityBadge href={getRoutePath('contact', locale)} label={home.availability} class="-mb-3" />
+        <h1 id="hero-title" class="m-0 text-display font-bold text-ink">
+          {
+            home.titleWords.map((word, index) => (
+              <>
+                <span class="inline-block overflow-hidden pb-[0.06em] align-bottom">
+                  <span data-word class="inline-block">{word}</span>
+                </span>
+                {index < home.titleWords.length - 1 && ' '}
+              </>
+            ))
+          }<span data-title-cursor aria-hidden="true" class="animate-blink font-mono font-semibold text-sig">_</span>
+        </h1>
+        <!-- Pas d'animation sur ce paragraphe : c'est le plus grand texte visible au chargement (LCP) -->
+        <p class="m-0 max-w-[40ch] text-lead">{home.intro}</p>
+        <div data-reveal class="mt-1 grid gap-3 sm:flex sm:flex-wrap">
+          <Button href={getRoutePath('projects', locale)} shape="pill" class="cta-pair group">
+            {home.ctaProjects}
+            <ArrowRight aria-hidden="true" size={18} class="transition-transform duration-200 group-hover:translate-x-0.5" />
+          </Button>
+          <Button href={getCvPath(locale)} variant="secondary" shape="pill" download class="cta-pair">
+            <Download aria-hidden="true" size={18} />
+            {dictionary.common.cv}
+          </Button>
+        </div>
+      </div>
+    </div>
+
+    {
+      home.voyage.chapters.map((chapter, index) => (
+        <div class="container-page flex min-h-svh flex-col pt-32 pb-12 lg:justify-center lg:pt-24">
+          <article aria-labelledby={`chapter-${index + 1}`} class="glass pointer-events-auto flex flex-col gap-3 p-6 lg:max-w-[440px] lg:p-8">
+            <Eyebrow>{chapter.eyebrow}</Eyebrow>
+            <h2 id={`chapter-${index + 1}`} class="m-0 text-h2 font-bold text-ink">
+              {chapter.title}
+            </h2>
+            <p class="m-0 text-body-lg">{chapter.text}</p>
+          </article>
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  /* Ciel lavande le jour, violet profond la nuit ; il se fond dans la page en bas de la scène */
+  .story-stage {
+    background: linear-gradient(180deg, #f6f2ff 0%, #e6dcff 62%, var(--bg) 100%);
+  }
+
+  :global([data-theme='dark']) .story-stage {
+    background: linear-gradient(180deg, #120a2b 0%, #24124f 62%, var(--bg) 100%);
+  }
+
+  .story-canvas {
+    opacity: 0;
+    transition: opacity 0.7s var(--ease-out-soft);
+  }
+
+  .story-poster {
+    transition: opacity 0.7s var(--ease-out-soft);
+  }
+
+  .story-pause {
+    display: none;
+  }
+
+  .story[data-story-live] .story-canvas {
+    opacity: 1;
+  }
+
+  .story[data-story-live] .story-poster {
+    opacity: 0;
+  }
+
+  .story[data-story-live] .story-pause {
+    display: inline-flex;
+  }
+</style>
+
+<script>
+  import { playIntro } from '@/scripts/intro';
+  import { whenPageReady } from '@/scripts/page-transition';
+  import { setupStoryVoyage } from '@/scripts/story/story-voyage';
+
+  const story = document.querySelector<HTMLElement>('[data-story]');
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  // À la première visite, l'entrée du haut de page démarre quand le chargeur se lève
+  if (hero) void whenPageReady().then(() => playIntro(hero, 0.25));
+  if (story) void setupStoryVoyage(story);
+</script>

@@ -51,6 +51,27 @@ export const en: Dictionary = {
       "From front end to back end, I turn needs into concrete solutions.",
     ctaProjects: "See my projects",
     heroBadges: ["Front-end developer", "Dashboards", "Web security"],
+    // Récit en 3D de l'accueil : un chapitre par étape du défilement
+    voyage: {
+      pause: "Pause the animation",
+      chapters: [
+        {
+          eyebrow: "Bouaké, 2020 – 2023",
+          title: "First, a language",
+          text: "I started with a bachelor's degree in German at Alassane Ouattara University in Bouaké. The island's first word is “verstehen”: to understand.",
+        },
+        {
+          eyebrow: "The method",
+          title: "Understanding the structure",
+          text: "Studying a language means learning to understand a structure before producing anything.",
+        },
+        {
+          eyebrow: "DigiFemmes, 2023 – 2025",
+          title: "Then, code",
+          text: "I then trained in full-stack development at DigiFemmes through hands-on projects.",
+        },
+      ],
+    },
     stack: {
       label: "Technologies I use",
       previous: "Scroll the technologies to the left",

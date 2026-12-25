@@ -2,7 +2,7 @@
 import AboutTeaser from '@/components/organisms/AboutTeaser.astro';
 import ContactSection from '@/components/organisms/ContactSection.astro';
 import DomainsSection from '@/components/organisms/DomainsSection.astro';
-import HeroSection from '@/components/organisms/HeroSection.astro';
+import StoryVoyage from '@/components/organisms/StoryVoyage.astro';
 import MethodSection from '@/components/organisms/MethodSection.astro';
 import ProjectGallery from '@/components/organisms/ProjectGallery.astro';
 import TechMarquee from '@/components/organisms/TechMarquee.astro';
@@ -27,7 +27,7 @@ const alternates = getAlternateLinks((alternateLocale) => getRoutePath('home', a
   currentRoute="home"
   alternates={alternates}
 >
-  <HeroSection locale={locale} />
+  <StoryVoyage locale={locale} />
   <TechMarquee locale={locale} />
   <ProjectGallery locale={locale} projects={projects} />
   <DomainsSection locale={locale} projects={projects} />

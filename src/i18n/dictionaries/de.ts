@@ -51,6 +51,27 @@ export const de: Dictionary = {
       "Vom Front-End bis zum Back-End setze ich Anforderungen in konkrete Lösungen um.",
     ctaProjects: "Meine Projekte ansehen",
     heroBadges: ["Frontend-Entwicklerin", "Dashboards", "Websicherheit"],
+    // Récit en 3D de l'accueil : un chapitre par étape du défilement
+    voyage: {
+      pause: "Animation anhalten",
+      chapters: [
+        {
+          eyebrow: "Bouaké, 2020 – 2023",
+          title: "Zuerst eine Sprache",
+          text: "Angefangen habe ich mit einem Bachelor in Germanistik an der Universität Alassane Ouattara in Bouaké. Das erste Wort der Insel: „verstehen“.",
+        },
+        {
+          eyebrow: "Die Methode",
+          title: "Die Struktur verstehen",
+          text: "Eine Sprache zu studieren heißt, eine Struktur zu verstehen, bevor man etwas produziert.",
+        },
+        {
+          eyebrow: "DigiFemmes, 2023 – 2025",
+          title: "Dann der Code",
+          text: "Danach habe ich mich bei DigiFemmes projektbasiert zur Full-Stack-Entwicklerin weitergebildet.",
+        },
+      ],
+    },
     stack: {
       label: "Technologien, die ich nutze",
       previous: "Technologien nach links scrollen",

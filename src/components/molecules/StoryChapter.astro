@@ -1,0 +1,29 @@
+---
+import Eyebrow from '@/components/atoms/Eyebrow.astro';
+import type { ChapterId, IslandId } from '@/lib/story/story-timeline';
+
+type Props = { id: ChapterId; island: IslandId; eyebrow: string; title: string; text?: string };
+
+const { id, island, eyebrow, title, text } = Astro.props;
+const titleId = `chapter-${id}-title`;
+---
+
+<div id={`chapter-${id}`} data-story-island={island} class="story-chapter container-page flex min-h-svh flex-col pt-32 pb-24 lg:justify-center lg:pt-24">
+  <!-- Surface opaque : la scène 3D passe derrière la carte et gênerait la lecture -->
+  <article aria-labelledby={titleId} class="material pointer-events-auto flex flex-col gap-3 p-5 lg:max-w-[440px] lg:p-8">
+    <Eyebrow>{eyebrow}</Eyebrow>
+    <h2 id={titleId} class="m-0 text-h2 font-bold text-ink">{title}</h2>
+    {text && <p class="m-0 text-base lg:text-body-lg">{text}</p>}
+    <slot />
+  </article>
+</div>
+
+<style>
+  /* Mouvement réduit : la caméra ne voyage pas, les chapitres se suivent donc sans grands vides */
+  @media (prefers-reduced-motion: reduce) {
+    .story-chapter {
+      min-height: auto;
+      padding-block: 1.5rem;
+    }
+  }
+</style>

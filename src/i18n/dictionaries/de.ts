@@ -54,23 +54,43 @@ export const de: Dictionary = {
     // Récit en 3D de l'accueil : un chapitre par étape du défilement
     voyage: {
       pause: "Animation anhalten",
-      chapters: [
-        {
+      navigation: "Die Inseln meines Weges",
+      skip: "Geschichte überspringen",
+      stops: { bouake: "Bouaké", digifemmes: "DigiFemmes", wecode: "WeCode", freewan: "Freewan", horizon: "Horizon" },
+      // Mot formé par les blocs de la dernière île : lettres majuscules sans accent, sauf Ä, Ö et Ü
+      greeting: "HALLO",
+      awardsLink: "Auszeichnungen ansehen",
+      projectsLink: "Alle Projekte ansehen",
+      aboutLink: "Mein Weg",
+      contactLink: "Kontakt aufnehmen",
+      // Les chapitres Distinctions et Horizon reprennent les textes de la page À propos
+      chapters: {
+        language: {
           eyebrow: "Bouaké, 2020 – 2023",
           title: "Zuerst eine Sprache",
           text: "Angefangen habe ich mit einem Bachelor in Germanistik an der Universität Alassane Ouattara in Bouaké. Das erste Wort der Insel: „verstehen“.",
         },
-        {
+        method: {
           eyebrow: "Die Methode",
           title: "Die Struktur verstehen",
           text: "Eine Sprache zu studieren heißt, eine Struktur zu verstehen, bevor man etwas produziert.",
         },
-        {
+        code: {
           eyebrow: "DigiFemmes, 2023 – 2025",
           title: "Dann der Code",
           text: "Danach habe ich mich bei DigiFemmes projektbasiert zur Full-Stack-Entwicklerin weitergebildet.",
         },
-      ],
+        security: {
+          eyebrow: "WeCode, 2025",
+          title: "Schützen, was ich baue",
+          text: "Nach der Full-Stack-Weiterbildung habe ich mich bei WeCode in Cybersicherheit weitergebildet und ein Cisco-Zertifikat erworben.",
+        },
+        products: {
+          eyebrow: "Freewan und Fassbar, heute",
+          title: "Von Wörtern zu Oberflächen",
+          text: "Ich entwickle das Front-End von LEBEDOO, dem Fintech-Produkt von Freewan, und eigene Produkte wie Fassbar.",
+        },
+      },
     },
     stack: {
       label: "Technologien, die ich nutze",

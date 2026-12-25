@@ -27,7 +27,7 @@ const alternates = getAlternateLinks((alternateLocale) => getRoutePath('home', a
   currentRoute="home"
   alternates={alternates}
 >
-  <StoryVoyage locale={locale} />
+  <StoryVoyage locale={locale} projects={projects} />
   <TechMarquee locale={locale} />
   <ProjectGallery locale={locale} projects={projects} />
   <DomainsSection locale={locale} projects={projects} />

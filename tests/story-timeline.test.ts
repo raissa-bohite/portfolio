@@ -1,33 +1,72 @@
 import { describe, expect, it } from 'vitest';
-import { CAMERA_POSES, getScrollProgress, getStaggeredProgress, getStoryState } from '../src/lib/story/story-timeline';
+import {
+  CAMERA_KEYFRAMES,
+  getScrollProgress,
+  getStaggeredProgress,
+  getStoryState,
+  islandChapters,
+  islandIds,
+  chapterIds,
+  LAST_CHAPTER
+} from '../src/lib/story/story-timeline';
+
+const atChapter = (chapter: number): number => chapter / LAST_CHAPTER;
 
 describe('getStoryState', () => {
-  it('commence avec des lettres éparses et la première pose de caméra', () => {
+  it('commence avec des lettres éparses, sans pont, sur la première pose', () => {
     // Arrange
-    const progress = 0;
+    const [firstPose] = CAMERA_KEYFRAMES;
     // Act
-    const state = getStoryState(progress);
+    const state = getStoryState(0);
     // Assert
-    expect(state).toEqual({ assembly: 0, conversion: 0, bridge: 0, camera: CAMERA_POSES[0] });
+    expect(state).toMatchObject({ assembly: 0, conversion: 0, bridges: [0, 0, 0, 0] });
+    expect(state.camera.position).toEqual(firstPose?.position);
   });
 
   it('assemble le mot allemand avant de le convertir en code', () => {
     // Arrange
-    const firstChapter = 1 / 3;
+    const languageChapter = atChapter(1);
     // Act
-    const state = getStoryState(firstChapter);
+    const state = getStoryState(languageChapter);
     // Assert
-    expect(state.assembly).toBe(1);
-    expect(state.conversion).toBe(0);
+    expect(state).toMatchObject({ assembly: 1, conversion: 0 });
   });
 
-  it('se termine avec le pont achevé et la dernière pose, même au-delà de la fin', () => {
+  it('se termine sur la dernière pose, tout étant en place, même au-delà de la fin', () => {
     // Arrange
-    const progress = 1.4;
+    const lastPose = CAMERA_KEYFRAMES.at(-1);
     // Act
-    const state = getStoryState(progress);
+    const state = getStoryState(1.4);
     // Assert
-    expect(state).toEqual({ assembly: 1, conversion: 1, bridge: 1, camera: CAMERA_POSES.at(-1) });
+    expect(state).toMatchObject({ shield: 1, trophies: 1, screens: 1, greeting: 1, bridges: [0, 0, 0, 0] });
+    expect(state.camera.position).toEqual(lastPose?.position);
+  });
+
+  it('forme un pont pendant le survol et l efface à l arrivée', () => {
+    // Arrange
+    const moments = [2, 2.6, 3];
+    // Act
+    const firstBridge = moments.map((moment) => getStoryState(atChapter(moment)).bridges[0]);
+    // Assert
+    expect(firstBridge).toEqual([0, 1, 0]);
+  });
+
+  it.each(islandIds)('affiche l île %s au chapitre où l on y arrive', (island) => {
+    // Arrange
+    const chapter = chapterIds.indexOf(islandChapters[island]);
+    // Act
+    const state = getStoryState(atChapter(chapter));
+    // Assert
+    expect(state.visibleIslands[island]).toBe(true);
+  });
+
+  it('prévoit une pose de caméra pour chaque chapitre', () => {
+    // Arrange
+    const chapters = chapterIds.map((_, index) => index);
+    // Act
+    const framedMoments = CAMERA_KEYFRAMES.map((keyframe) => keyframe.at);
+    // Assert
+    expect(framedMoments).toEqual(expect.arrayContaining(chapters));
   });
 });
 

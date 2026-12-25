@@ -60,23 +60,43 @@ const dictionary = {
     // Récit en 3D de l'accueil : un chapitre par étape du défilement
     voyage: {
       pause: "Mettre l'animation en pause",
-      chapters: [
-        {
+      navigation: "Les îles de mon parcours",
+      skip: "Passer le récit",
+      stops: { bouake: "Bouaké", digifemmes: "DigiFemmes", wecode: "WeCode", freewan: "Freewan", horizon: "Horizon" },
+      // Mot formé par les blocs de la dernière île : lettres majuscules sans accent, sauf Ä, Ö et Ü
+      greeting: "BONJOUR",
+      awardsLink: "Voir les distinctions",
+      projectsLink: "Voir tous les projets",
+      aboutLink: "Lire mon parcours",
+      contactLink: "Me contacter",
+      // Les chapitres Distinctions et Horizon reprennent les textes de la page À propos
+      chapters: {
+        language: {
           eyebrow: "Bouaké, 2020 – 2023",
           title: "D'abord, une langue",
           text: "J'ai commencé par une licence d'allemand à l'Université Alassane Ouattara de Bouaké. Premier mot de l'île : « verstehen », comprendre.",
         },
-        {
+        method: {
           eyebrow: "La méthode",
           title: "Comprendre la structure",
           text: "Étudier une langue, c'est apprendre à comprendre une structure avant de produire quoi que ce soit.",
         },
-        {
+        code: {
           eyebrow: "DigiFemmes, 2023 – 2025",
           title: "Puis, le code",
           text: "Je me suis ensuite formée au développement full-stack chez DigiFemmes, par projets concrets.",
         },
-      ],
+        security: {
+          eyebrow: "WeCode, 2025",
+          title: "Protéger ce que je construis",
+          text: "Après le full-stack, je me suis formée à la cybersécurité chez WeCode, avec une certification Cisco.",
+        },
+        products: {
+          eyebrow: "Freewan et Fassbar, aujourd'hui",
+          title: "Des mots aux interfaces",
+          text: "Je développe le front-end de LEBEDOO, le produit fintech de Freewan, et je construis mes propres produits, comme Fassbar.",
+        },
+      },
     },
     stack: {
       label: "Technologies utilisées",

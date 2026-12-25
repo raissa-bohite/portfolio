@@ -13,9 +13,9 @@ import {
 } from 'three';
 import { createRandom } from '@/lib/story/island-layout';
 
-type Position = readonly [number, number, number];
+export type Position = readonly [number, number, number];
 
-function createMesh(geometry: BufferGeometry, color: string, position: Position, hasShadows: boolean): Mesh {
+export function createMesh(geometry: BufferGeometry, color: string, position: Position, hasShadows: boolean): Mesh {
   const mesh = new Mesh(geometry, new MeshLambertMaterial({ color, flatShading: true }));
   mesh.position.set(...position);
   mesh.castShadow = hasShadows;
@@ -78,9 +78,9 @@ export function createClouds(count: number): InstancedMesh {
   );
   const dummy = new Object3D();
   for (let cloud = 0; cloud < count; cloud += 1) {
-    const x = -24 + random() * 58;
+    const x = -26 + random() * 76;
     const y = -9 - random() * 5;
-    const z = 4 - random() * 42;
+    const z = 4 - random() * 124;
     for (let puff = 0; puff < puffsPerCloud; puff += 1) {
       const size = 1 + random() * 1.3;
       dummy.position.set(x + (puff - 1.5) * 1.6, y + random() * 0.5, z + random() * 1.2);

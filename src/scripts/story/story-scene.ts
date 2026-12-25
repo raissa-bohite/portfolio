@@ -2,7 +2,6 @@ import {
   Color,
   DirectionalLight,
   Fog,
-  Group,
   HemisphereLight,
   PCFShadowMap,
   PerspectiveCamera,
@@ -11,17 +10,16 @@ import {
   WebGLRenderer,
   type CanvasTexture
 } from 'three';
-import { BRIDGE_WORD, CODE_GLYPHS } from '@/lib/story/glyphs';
-import { getTerrainHeight } from '@/lib/story/island-layout';
-import { getStaggeredProgress, getStoryState, smoothstep } from '@/lib/story/story-timeline';
+import { BRIDGE_WORDS } from '@/lib/story/glyphs';
+import { getStoryState, ISLAND_POSITIONS, islandIds, type IslandId } from '@/lib/story/story-timeline';
 import type { Theme } from '@/scripts/theme';
-import { createGlyphAtlas, GlyphBlocks } from './glyph-blocks';
-import { LetterIsland, WordBlocks } from './letter-island';
-import { createClouds, createOpenBook, createTree } from './scenery';
+import { Bridge } from './bridge';
+import { createGlyphAtlas } from './glyph-blocks';
+import { createClouds } from './scenery';
+import { createStoryIslands, type StoryContent, type StoryIsland } from './story-islands';
 
-const HILL_HEIGHT = 2.8;
-const NEXT_ISLAND_POSITION = new Vector3(18, -1, -19);
-const BRIDGE_START = new Vector3(7.6, -0.4, -4.6);
+const SUN_OFFSET = new Vector3(-8, 16, 11);
+const MINIMUM_PIXEL_RATIO = 0.75;
 const COMPACT_ASPECT = 0.85;
 const COMPACT_WIDTH = 1024;
 
@@ -31,7 +29,7 @@ const atmospheres: Record<Theme, { fog: string; sky: string; ground: string; amb
   dark: { fog: '#1c1040', sky: '#b7a2ff', ground: '#2a1466', ambient: 2.3, sun: 2.1 }
 };
 
-export type StorySceneOptions = { canvas: HTMLCanvasElement; theme: Theme; isCompact: boolean };
+export type StorySceneOptions = { canvas: HTMLCanvasElement; theme: Theme; isCompact: boolean; content: StoryContent };
 
 export class StoryScene {
   private readonly renderer: WebGLRenderer;
@@ -41,59 +39,45 @@ export class StoryScene {
   private readonly sun = new DirectionalLight('#fff3e8');
   private readonly fog = new Fog('#ffffff', 26, 62);
   private readonly target = new Vector3();
-  private readonly world = new Group();
-  private readonly island: LetterIsland;
-  private readonly word: WordBlocks;
-  private readonly bridge: GlyphBlocks;
+  private readonly islands: StoryIsland[];
+  private readonly bridges: Bridge[];
   private distanceScale = 1;
 
   static async create(options: StorySceneOptions): Promise<StoryScene> {
     return new StoryScene(options, await createGlyphAtlas());
   }
 
-  private constructor({ canvas, theme, isCompact }: StorySceneOptions, atlas: CanvasTexture) {
+  private constructor({ canvas, theme, isCompact, content }: StorySceneOptions, atlas: CanvasTexture) {
     const hasShadows = !isCompact;
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, isCompact ? 1.5 : 2));
     this.renderer.shadowMap.enabled = hasShadows;
     this.renderer.shadowMap.type = PCFShadowMap;
 
-    this.island = new LetterIsland({ radius: 7.4, hillHeight: HILL_HEIGHT, scatterRatio: 0.16, seed: 21, atlas, hasShadows });
-    this.word = new WordBlocks(atlas, hasShadows);
-    this.bridge = this.createBridge(atlas);
-    const nextIsland = new LetterIsland({ radius: 5.4, hillHeight: 2.1, scatterRatio: 0, seed: 8, atlas, hasShadows: false, glyphs: CODE_GLYPHS });
-    nextIsland.group.position.copy(NEXT_ISLAND_POSITION);
-
-    this.world.add(
-      this.island.group,
-      this.word.blocks.group,
-      createOpenBook([0, getTerrainHeight(0, -2, HILL_HEIGHT) + 0.62, -2], hasShadows),
-      createTree([-5, 0, 0], 1.15, '#8b63ea', hasShadows),
-      createTree([5, 0, -1], 1.35, '#6d3fd6', hasShadows),
-      createTree([-4, 0, -4], 0.95, '#f58540', hasShadows)
-    );
+    this.islands = createStoryIslands({ ...content, atlas, hasShadows });
+    this.bridges = BRIDGE_WORDS.map((word, index) => {
+      const [from, to] = [islandIds[index], islandIds[index + 1]] as [IslandId, IslandId];
+      return new Bridge(word, ISLAND_POSITIONS[from], ISLAND_POSITIONS[to], atlas);
+    });
     this.scene.fog = this.fog;
-    this.scene.add(this.world, nextIsland.group, this.bridge.group, createClouds(isCompact ? 9 : 15), this.hemisphere, this.sun);
+    this.scene.add(
+      ...this.islands.map((island) => island.group),
+      ...this.bridges.map((bridge) => bridge.blocks.group),
+      createClouds(isCompact ? 22 : 40),
+      this.hemisphere,
+      this.sun,
+      this.sun.target
+    );
     this.setupSun(hasShadows);
     this.setTheme(theme);
   }
 
   private setupSun(hasShadows: boolean): void {
-    this.sun.position.set(-8, 16, 11);
     this.sun.castShadow = hasShadows;
     this.sun.shadow.mapSize.set(1024, 1024);
     this.sun.shadow.radius = 3;
     this.sun.shadow.normalBias = 0.04;
-    Object.assign(this.sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 40 });
-  }
-
-  private createBridge(atlas: CanvasTexture): GlyphBlocks {
-    const bridge = new GlyphBlocks({ count: BRIDGE_WORD.length, size: 1, face: 'top', atlas, hasShadows: false });
-    [...BRIDGE_WORD].forEach((glyph, index) => {
-      bridge.setGlyph(index, glyph);
-      bridge.setColors(index, '#f58540', '#1e0f45');
-    });
-    return bridge;
+    Object.assign(this.sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 40 });
   }
 
   setTheme(theme: Theme): void {
@@ -103,6 +87,14 @@ export class StoryScene {
     this.hemisphere.groundColor.set(atmosphere.ground);
     this.hemisphere.intensity = atmosphere.ambient;
     this.sun.intensity = atmosphere.sun;
+  }
+
+  // Allège le rendu sur un appareil trop lent ; renvoie false quand la limite de netteté est atteinte
+  lowerResolution(): boolean {
+    const ratio = this.renderer.getPixelRatio();
+    if (ratio <= MINIMUM_PIXEL_RATIO) return false;
+    this.renderer.setPixelRatio(Math.max(MINIMUM_PIXEL_RATIO, ratio * 0.75));
+    return true;
   }
 
   resize(width: number, height: number): void {
@@ -120,10 +112,13 @@ export class StoryScene {
 
   render(progress: number, time: number): void {
     const state = getStoryState(progress);
-    this.island.update(state.assembly, state.conversion, time);
-    this.word.update(state.assembly, state.conversion, time);
-    this.updateBridge(state.bridge, time);
-    this.world.position.y = Math.sin(time * 0.6) * 0.14;
+    this.islands.forEach((island, index) => {
+      island.group.visible = state.visibleIslands[island.id];
+      if (!island.group.visible) return;
+      island.update(state, time);
+      island.group.position.y = ISLAND_POSITIONS[island.id][1] + Math.sin(time * 0.6 + index) * 0.14;
+    });
+    this.bridges.forEach((bridge, index) => bridge.update(state.bridges[index] ?? 0, time));
     this.target.set(...state.camera.target);
     this.camera.position
       .set(...state.camera.position)
@@ -131,26 +126,9 @@ export class StoryScene {
       .multiplyScalar(this.distanceScale)
       .add(this.target);
     this.camera.lookAt(this.target);
+    // Le soleil suit le voyage : la carte d'ombres ne couvre que l'île regardée
+    this.sun.target.position.copy(this.target);
+    this.sun.position.copy(this.target).add(SUN_OFFSET);
     this.renderer.render(this.scene, this.camera);
-  }
-
-  private updateBridge(bridge: number, time: number): void {
-    const lastIndex = BRIDGE_WORD.length - 1;
-    [...BRIDGE_WORD].forEach((_, index) => {
-      const rank = index / lastIndex;
-      const appearance = smoothstep(getStaggeredProgress(bridge, rank));
-      this.bridge.setPlacement(
-        index,
-        {
-          x: BRIDGE_START.x + (NEXT_ISLAND_POSITION.x - 4.4 - BRIDGE_START.x) * rank,
-          y: BRIDGE_START.y + (NEXT_ISLAND_POSITION.y - BRIDGE_START.y) * rank + Math.sin(rank * Math.PI) * 1.3 - (1 - appearance) * 3 + Math.sin(time + index) * 0.07,
-          z: BRIDGE_START.z + (NEXT_ISLAND_POSITION.z + 4.4 - BRIDGE_START.z) * rank,
-          rotationX: 0.35,
-          rotationY: 0,
-          rotationZ: 0
-        },
-        appearance
-      );
-    });
   }
 }

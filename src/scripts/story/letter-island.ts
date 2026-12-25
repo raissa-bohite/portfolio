@@ -1,5 +1,5 @@
 import { Group, type CanvasTexture } from 'three';
-import { CODE_GLYPHS, CODE_WORD, LANGUAGE_GLYPHS, LANGUAGE_WORD } from '@/lib/story/glyphs';
+import { CODE_GLYPHS, LANGUAGE_GLYPHS } from '@/lib/story/glyphs';
 import {
   createIslandBlocks,
   createRandom,
@@ -10,8 +10,9 @@ import {
 } from '@/lib/story/island-layout';
 import { getStaggeredProgress, smoothstep } from '@/lib/story/story-timeline';
 import { createColumns, GlyphBlocks } from './glyph-blocks';
+import { mixPlacements } from './placement';
 
-const toneColors: Record<BlockTone, { surface: string; ink: string }> = {
+export const toneColors: Record<BlockTone, { surface: string; ink: string }> = {
   light: { surface: '#fbf9ff', ink: '#6d3fd6' },
   lilac: { surface: '#c9b8fa', ink: '#36188a' },
   brand: { surface: '#7d50e4', ink: '#ffffff' },
@@ -19,28 +20,10 @@ const toneColors: Record<BlockTone, { surface: string; ink: string }> = {
 };
 
 const CAP_SIZE = 0.96;
-const WORD_SIZE = 1.12;
-const WORD_SPACING = 1.2;
-const WORD_Z = 4.4;
 const FULL_TURN = Math.PI * 2;
 
 function pickGlyph(glyphs: string, draw: number): string {
   return glyphs.charAt(Math.floor(draw * glyphs.length));
-}
-
-function mix(from: number, to: number, ratio: number): number {
-  return from + (to - from) * ratio;
-}
-
-function mixPlacements(from: Placement, to: Placement, ratio: number): Placement {
-  return {
-    x: mix(from.x, to.x, ratio),
-    y: mix(from.y, to.y, ratio),
-    z: mix(from.z, to.z, ratio),
-    rotationX: mix(from.rotationX, to.rotationX, ratio),
-    rotationY: mix(from.rotationY, to.rotationY, ratio),
-    rotationZ: mix(from.rotationZ, to.rotationZ, ratio)
-  };
 }
 
 type LetterIslandOptions = IslandOptions & { atlas: CanvasTexture; hasShadows: boolean; glyphs?: string };
@@ -50,11 +33,14 @@ export class LetterIsland {
   readonly group = new Group();
   private readonly blocks: IslandBlock[];
   private readonly caps: GlyphBlocks;
+  private readonly hasFloatingBlocks: boolean;
   private readonly initialGlyphs: string[];
   private readonly codeGlyphs: string[];
+  private lastUpdate = { assembly: -1, conversion: -1 };
 
   constructor({ atlas, hasShadows, glyphs = LANGUAGE_GLYPHS, ...layout }: LetterIslandOptions) {
     this.blocks = createIslandBlocks(layout);
+    this.hasFloatingBlocks = this.blocks.some((block) => block.scattered);
     const random = createRandom(layout.seed + 1);
     this.initialGlyphs = this.blocks.map(() => pickGlyph(glyphs, random()));
     this.codeGlyphs = this.blocks.map(() => pickGlyph(CODE_GLYPHS, random()));
@@ -69,6 +55,10 @@ export class LetterIsland {
   }
 
   update(assembly: number, conversion: number, time: number): void {
+    // Une île posée ne change plus : ses matrices ne sont pas recalculées à chaque image
+    const isUnchanged = this.lastUpdate.assembly === assembly && this.lastUpdate.conversion === conversion;
+    if (isUnchanged && (assembly === 1 || !this.hasFloatingBlocks)) return;
+    this.lastUpdate = { assembly, conversion };
     this.blocks.forEach((block, index) => {
       const turn = smoothstep(getStaggeredProgress(conversion, block.wave));
       const settled: Placement = {
@@ -92,48 +82,5 @@ export class LetterIsland {
     const landing = smoothstep(getStaggeredProgress(assembly, 1 - block.wave));
     const floating = { ...block.scattered, y: block.scattered.y + Math.sin(time * 0.8 + index) * 0.18 };
     return mixPlacements(floating, settled, landing);
-  }
-}
-
-// Le mot posé sur la terrasse : VERSTEHEN, puis build();_
-export class WordBlocks {
-  readonly blocks: GlyphBlocks;
-  private readonly scattered: Placement[];
-
-  constructor(atlas: CanvasTexture, hasShadows: boolean) {
-    const random = createRandom(11);
-    this.blocks = new GlyphBlocks({ count: LANGUAGE_WORD.length, size: WORD_SIZE, face: 'front', atlas, hasShadows });
-    this.scattered = [...LANGUAGE_WORD].map((_, index) => {
-      this.blocks.setColors(index, '#f58540', '#1e0f45');
-      return {
-        x: (index - (LANGUAGE_WORD.length - 1) / 2) * 1.38,
-        y: 2.3 + random() * 1.7,
-        z: WORD_Z + random() * 0.8,
-        rotationX: (random() - 0.5) * 0.9,
-        rotationY: (random() - 0.5) * 0.9,
-        rotationZ: (random() - 0.5) * 0.9
-      };
-    });
-    this.update(0, 0, 0);
-  }
-
-  update(assembly: number, conversion: number, time: number): void {
-    const lastIndex = LANGUAGE_WORD.length - 1;
-    this.scattered.forEach((scattered, index) => {
-      const rank = index / lastIndex;
-      const landing = smoothstep(getStaggeredProgress(assembly, rank));
-      const turn = smoothstep(getStaggeredProgress(conversion, rank));
-      const settled: Placement = {
-        x: (index - lastIndex / 2) * WORD_SPACING,
-        y: WORD_SIZE / 2 + Math.sin(turn * Math.PI) * 1.1,
-        z: WORD_Z,
-        rotationX: turn * FULL_TURN,
-        rotationY: 0,
-        rotationZ: 0
-      };
-      const floating = { ...scattered, y: scattered.y + Math.sin(time * 0.9 + index * 1.3) * 0.22 };
-      this.blocks.setGlyph(index, (turn >= 0.5 ? CODE_WORD : LANGUAGE_WORD).charAt(index));
-      this.blocks.setPlacement(index, mixPlacements(floating, settled, landing));
-    });
   }
 }

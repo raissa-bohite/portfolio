@@ -54,23 +54,43 @@ export const en: Dictionary = {
     // Récit en 3D de l'accueil : un chapitre par étape du défilement
     voyage: {
       pause: "Pause the animation",
-      chapters: [
-        {
+      navigation: "The islands of my journey",
+      skip: "Skip the story",
+      stops: { bouake: "Bouaké", digifemmes: "DigiFemmes", wecode: "WeCode", freewan: "Freewan", horizon: "Horizon" },
+      // Mot formé par les blocs de la dernière île : lettres majuscules sans accent, sauf Ä, Ö et Ü
+      greeting: "HELLO",
+      awardsLink: "See the awards",
+      projectsLink: "See all projects",
+      aboutLink: "Read my story",
+      contactLink: "Contact me",
+      // Les chapitres Distinctions et Horizon reprennent les textes de la page À propos
+      chapters: {
+        language: {
           eyebrow: "Bouaké, 2020 – 2023",
           title: "First, a language",
           text: "I started with a bachelor's degree in German at Alassane Ouattara University in Bouaké. The island's first word is “verstehen”: to understand.",
         },
-        {
+        method: {
           eyebrow: "The method",
           title: "Understanding the structure",
           text: "Studying a language means learning to understand a structure before producing anything.",
         },
-        {
+        code: {
           eyebrow: "DigiFemmes, 2023 – 2025",
           title: "Then, code",
           text: "I then trained in full-stack development at DigiFemmes through hands-on projects.",
         },
-      ],
+        security: {
+          eyebrow: "WeCode, 2025",
+          title: "Protecting what I build",
+          text: "After full-stack, I trained in cybersecurity at WeCode and earned a Cisco certification.",
+        },
+        products: {
+          eyebrow: "Freewan and Fassbar, today",
+          title: "From words to interfaces",
+          text: "I build the front end of LEBEDOO, Freewan's fintech product, and my own products, such as Fassbar.",
+        },
+      },
     },
     stack: {
       label: "Technologies I use",

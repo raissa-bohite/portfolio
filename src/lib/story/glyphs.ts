@@ -4,11 +4,13 @@ export const CODE_GLYPHS = '{}<>/;()=[]01#&+';
 // Les deux mots ont la même longueur : chaque bloc du premier devient un signe du second
 export const LANGUAGE_WORD = 'VERSTEHEN';
 export const CODE_WORD = 'build();_';
-export const BRIDGE_WORD = 'DIGIFEMMES';
+export const STACK_WORD = 'FULL-STACK';
+// Un pont par trajet entre deux îles ; « HORIZON » s'écrit de la même façon dans les trois langues
+export const BRIDGE_WORDS = ['DIGIFEMMES', 'WECODE', 'FREEWAN', 'HORIZON'] as const;
 
 export const ATLAS_COLUMNS = 8;
 export const ATLAS_GLYPHS: readonly string[] = [
-  ...new Set([...LANGUAGE_GLYPHS, ...CODE_GLYPHS, ...LANGUAGE_WORD, ...CODE_WORD, ...BRIDGE_WORD])
+  ...new Set([...LANGUAGE_GLYPHS, ...CODE_GLYPHS, ...LANGUAGE_WORD, ...CODE_WORD, ...STACK_WORD, ...BRIDGE_WORDS.join('')])
 ];
 
 export function getGlyphIndex(glyph: string): number {

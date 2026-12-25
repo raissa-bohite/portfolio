@@ -3,27 +3,36 @@ import ArrowRight from '@lucide/astro/icons/arrow-right';
 import Download from '@lucide/astro/icons/download';
 import Pause from '@lucide/astro/icons/pause';
 import Play from '@lucide/astro/icons/play';
-import { Image } from 'astro:assets';
+import { getImage, Image } from 'astro:assets';
 import islandPoster from '@/assets/story/island-language.png';
 import Button from '@/components/atoms/Button.astro';
-import Eyebrow from '@/components/atoms/Eyebrow.astro';
 import AvailabilityBadge from '@/components/molecules/AvailabilityBadge.astro';
+import IslandNavigation from '@/components/molecules/IslandNavigation.astro';
+import StoryChapter from '@/components/molecules/StoryChapter.astro';
 import type { Locale } from '@/i18n/config';
 import { getCvPath, getRoutePath } from '@/i18n/routes';
 import { getDictionary } from '@/i18n/translate';
+import type { ProjectSummary } from '@/lib/projects';
 
-type Props = { locale: Locale };
+type Props = { locale: Locale; projects: ProjectSummary[] };
 
-const { locale } = Astro.props;
+const { locale, projects } = Astro.props;
 const dictionary = getDictionary(locale);
 const home = dictionary.home;
+const { voyage } = home;
+const { awards, roadmap } = dictionary.aboutPage;
+// Images des écrans flottants : recadrées au format des écrans et téléchargées à l'approche de l'île
+const screenImages = await Promise.all(
+  projects.map((project) => getImage({ src: project.cover, width: 640, height: 400, fit: 'cover', position: 'top', format: 'webp' }))
+);
+const storyImages = screenImages.map((image) => image.src).join(' ');
 ---
 
 <!--
   Récit en 3D : la scène reste collée à l'écran pendant que les chapitres défilent par-dessus.
   Tout le texte est du HTML ; la 3D est décorative et une image fixe la remplace si elle ne peut pas se lancer
 -->
-<section data-story aria-labelledby="hero-title" class="story relative -mt-24">
+<section data-story data-story-greeting={voyage.greeting} data-story-images={storyImages} aria-labelledby="hero-title" class="story relative -mt-24">
   <div data-story-stage class="story-stage sticky top-0 h-svh overflow-hidden">
     <Image
       src={islandPoster}
@@ -34,11 +43,12 @@ const home = dictionary.home;
       class="story-poster absolute bottom-[4%] left-1/2 w-full max-w-[640px] -translate-x-1/2 lg:top-1/2 lg:right-0 lg:bottom-auto lg:left-auto lg:w-[58vw] lg:max-w-none lg:translate-x-0 lg:-translate-y-1/2"
     />
     <canvas data-story-canvas aria-hidden="true" class="story-canvas absolute inset-0 size-full"></canvas>
+    <IslandNavigation locale={locale} />
     <button
       type="button"
       data-story-pause
       aria-pressed="false"
-      aria-label={home.voyage.pause}
+      aria-label={voyage.pause}
       class="story-pause group absolute right-6 bottom-6 size-11 cursor-pointer items-center justify-center rounded-full border border-glass-border bg-bg text-ink shadow-glass-sm hover:text-action"
     >
       <Pause aria-hidden="true" size={18} class="group-aria-pressed:hidden" />
@@ -48,7 +58,13 @@ const home = dictionary.home;
 
   <!-- Les zones vides laissent passer le pointeur vers le bouton pause, placé sous cette couche -->
   <div class="pointer-events-none relative -mt-[100svh]">
-    <div data-hero class="container-page flex min-h-svh flex-col pt-32 pb-12 lg:justify-center lg:pt-24">
+    <div data-hero data-story-island="bouake" class="container-page flex min-h-svh flex-col pt-32 pb-12 lg:justify-center lg:pt-24">
+      <a
+        href="#after-story"
+        class="pointer-events-auto sr-only rounded-control bg-action px-4 py-3 font-semibold text-action-ink focus:not-sr-only focus:mb-4 focus:self-start"
+      >
+        {voyage.skip}
+      </a>
       <div class="pointer-events-auto flex flex-col gap-5 lg:max-w-[500px] lg:gap-6">
         <AvailabilityBadge href={getRoutePath('contact', locale)} label={home.availability} class="-mb-3" />
         <h1 id="hero-title" class="m-0 text-display font-bold text-ink">
@@ -78,21 +94,53 @@ const home = dictionary.home;
       </div>
     </div>
 
-    {
-      home.voyage.chapters.map((chapter, index) => (
-        <div class="container-page flex min-h-svh flex-col pt-32 pb-12 lg:justify-center lg:pt-24">
-          <article aria-labelledby={`chapter-${index + 1}`} class="glass pointer-events-auto flex flex-col gap-3 p-6 lg:max-w-[440px] lg:p-8">
-            <Eyebrow>{chapter.eyebrow}</Eyebrow>
-            <h2 id={`chapter-${index + 1}`} class="m-0 text-h2 font-bold text-ink">
-              {chapter.title}
-            </h2>
-            <p class="m-0 text-body-lg">{chapter.text}</p>
-          </article>
-        </div>
-      ))
-    }
+    <StoryChapter id="language" island="bouake" {...voyage.chapters.language} />
+    <StoryChapter id="method" island="bouake" {...voyage.chapters.method} />
+    <StoryChapter id="code" island="digifemmes" {...voyage.chapters.code} />
+    <StoryChapter id="security" island="wecode" {...voyage.chapters.security} />
+    <StoryChapter id="awards" island="wecode" eyebrow={awards.eyebrow} title={awards.title}>
+      <ul class="m-0 flex list-none flex-col gap-1.5 p-0 text-small">
+        {
+          awards.items.map((award) => (
+            <li class="flex items-baseline justify-between gap-4">
+              <span class="font-semibold text-ink">{award.title}</span>
+              <span class="shrink-0 text-muted">{award.badge}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <a href={getRoutePath('about', locale)} class="inline-flex min-h-11 items-center gap-2 self-start font-semibold">
+        {voyage.awardsLink}
+        <ArrowRight aria-hidden="true" size={18} />
+      </a>
+    </StoryChapter>
+    <StoryChapter id="products" island="freewan" {...voyage.chapters.products}>
+      <!-- Sur petit écran, la liste masquerait les écrans en 3D : le lien vers tous les projets suffit -->
+      <ul class="m-0 hidden list-none flex-wrap gap-2 p-0 lg:flex">
+        {
+          projects.map((project) => (
+            <li>
+              <a href={project.href} class="inline-flex min-h-9 items-center rounded-full bg-tint px-3.5 text-sm font-semibold text-tint-ink no-underline hover:text-tint-ink hover:underline">
+                {project.name}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <a href={getRoutePath('projects', locale)} class="inline-flex min-h-11 items-center gap-2 self-start font-semibold">
+        {voyage.projectsLink}
+        <ArrowRight aria-hidden="true" size={18} />
+      </a>
+    </StoryChapter>
+    <StoryChapter id="horizon" island="horizon" eyebrow={roadmap.eyebrow} title={roadmap.title} text={roadmap.intro}>
+      <div class="mt-1 flex flex-wrap gap-3">
+        <Button href={getRoutePath('contact', locale)} shape="pill">{voyage.contactLink}</Button>
+        <Button href={getRoutePath('about', locale)} variant="secondary" shape="pill">{voyage.aboutLink}</Button>
+      </div>
+    </StoryChapter>
   </div>
 </section>
+<div id="after-story" tabindex="-1"></div>
 
 <style>
   /* Ciel lavande le jour, violet profond la nuit ; il se fond dans la page en bas de la scène */

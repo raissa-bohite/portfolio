@@ -2,12 +2,16 @@ import { getScrollProgress } from '@/lib/story/story-timeline';
 import { prefersReducedMotion } from '@/scripts/motion';
 import { whenPageReady } from '@/scripts/page-transition';
 import { readCurrentTheme } from '@/scripts/theme';
+import type { StoryContent } from './story-islands';
 import type { StoryScene } from './story-scene';
 
 const COMPACT_QUERY = '(max-width: 1023px), (pointer: coarse)';
 const SCROLL_DAMPING = 7;
 // Après une pause (onglet masqué), un pas de temps trop long ferait sauter l'animation
 const MAXIMUM_FRAME_SECONDS = 0.05;
+// En dessous d'environ 36 images par seconde sur un échantillon, la résolution baisse d'un cran
+const SAMPLE_FRAMES = 45;
+const SLOW_FRAME_MILLISECONDS = 28;
 
 type NetworkNavigator = Navigator & { connection?: { saveData?: boolean } };
 
@@ -34,10 +38,24 @@ function runScene(section: HTMLElement, stage: HTMLElement, canvas: HTMLCanvasEl
   let frameId = 0;
   let previousTimestamp = 0;
   let idleSeconds = 0;
+  let sampledFrames = 0;
+  let sampledMilliseconds = 0;
+  let canLowerResolution = true;
   const readProgress = (): number => getScrollProgress(section.getBoundingClientRect().top, section.offsetHeight, stage.clientHeight);
   let progress = readProgress();
 
+  const adaptResolution = (frameMilliseconds: number): void => {
+    if (!canLowerResolution) return;
+    sampledFrames += 1;
+    sampledMilliseconds += frameMilliseconds;
+    if (sampledFrames < SAMPLE_FRAMES) return;
+    if (sampledMilliseconds / sampledFrames > SLOW_FRAME_MILLISECONDS) canLowerResolution = scene.lowerResolution();
+    sampledFrames = 0;
+    sampledMilliseconds = 0;
+  };
+
   const renderFrame = (timestamp: number): void => {
+    adaptResolution(timestamp - previousTimestamp);
     const seconds = Math.min((timestamp - previousTimestamp) / 1000, MAXIMUM_FRAME_SECONDS);
     previousTimestamp = timestamp;
     if (!isPaused) idleSeconds += seconds;
@@ -82,7 +100,34 @@ function runScene(section: HTMLElement, stage: HTMLElement, canvas: HTMLCanvasEl
   section.setAttribute('data-story-live', '');
 }
 
+// Le repère de l'île en cours fonctionne aussi sans la 3D
+function setupIslandNavigation(section: HTMLElement): void {
+  const links = Array.from(section.querySelectorAll<HTMLAnchorElement>('[data-story-stop]'));
+  const markCurrent = (islandId: string | undefined): void => {
+    for (const link of links) {
+      if (link.dataset['storyStop'] === islandId) link.setAttribute('aria-current', 'step');
+      else link.removeAttribute('aria-current');
+    }
+  };
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) if (entry.isIntersecting) markCurrent((entry.target as HTMLElement).dataset['storyIsland']);
+    },
+    // Une ligne au milieu de l'écran : un seul chapitre peut la croiser
+    { rootMargin: '-50% 0px -50% 0px' }
+  );
+  for (const chapter of section.querySelectorAll('[data-story-island]')) observer.observe(chapter);
+}
+
+function readContent(section: HTMLElement): StoryContent {
+  return {
+    greeting: section.dataset['storyGreeting'] ?? '',
+    projectImageUrls: (section.dataset['storyImages'] ?? '').split(' ').filter(Boolean)
+  };
+}
+
 export async function setupStoryVoyage(section: HTMLElement): Promise<void> {
+  setupIslandNavigation(section);
   const stage = section.querySelector<HTMLElement>('[data-story-stage]');
   const canvas = section.querySelector<HTMLCanvasElement>('[data-story-canvas]');
   if (!stage || !canvas || !canPlayScene()) return;
@@ -90,7 +135,12 @@ export async function setupStoryVoyage(section: HTMLElement): Promise<void> {
   try {
     // Three.js n'est téléchargé que par les appareils qui vont l'utiliser
     const { StoryScene } = await import('./story-scene');
-    const scene = await StoryScene.create({ canvas, theme: readCurrentTheme(), isCompact: window.matchMedia(COMPACT_QUERY).matches });
+    const scene = await StoryScene.create({
+      canvas,
+      theme: readCurrentTheme(),
+      isCompact: window.matchMedia(COMPACT_QUERY).matches,
+      content: readContent(section)
+    });
     runScene(section, stage, canvas, scene);
   } catch (error) {
     // L'image fixe reste en place : le récit se lit sans la 3D
